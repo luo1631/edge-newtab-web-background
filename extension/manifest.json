@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "游境 · 新标签页",
+  "version": "1.1.0",
+  "description": "将自己的网站作为可交互的新标签页背景，保留搜索和快捷网址。",
+  "icons": { "64": "icon.png" },
+  "permissions": ["search"],
+  "chrome_url_overrides": { "newtab": "newtab.html" }
+}

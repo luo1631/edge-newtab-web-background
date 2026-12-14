@@ -1,0 +1,236 @@
+* { box-sizing: border-box; }
+html { background: #eeecdf; }
+@media (prefers-color-scheme: dark) { html { background: #26414a; } }
+body { margin: 0; font: 15px/1.45 "Segoe UI", "Microsoft YaHei UI", sans-serif; }
+button, input { font: inherit; color: inherit; border: 0; background: none; padding: 0; }
+button { cursor: pointer; }
+svg { display: block; width: 100%; height: 100%; }
+body {
+  --ink: #23443f;
+  --hint: #526a64;
+  --line: #30594d26;
+  --paper: #fffef6b5;
+  --solid: #fafaf3;
+  --accent: #2e655b;
+  --on-accent: #fffdf5;
+  --lift: 0 10px 28px #2642360e, 0 2px 5px #26423608;
+  color-scheme: light;
+  color: var(--ink);
+  overflow: hidden;
+  isolation: isolate;
+  position: fixed;
+  inset: 0;
+}
+@media (prefers-color-scheme: dark) {
+body {
+  --ink: #f5f3de;
+  --hint: #c0d3d2;
+  --line: #d6f4f338;
+  --paper: #102f40ab;
+  --solid: #193945;
+  --accent: #b0e3d7;
+  --on-accent: #0e343a;
+  --lift: 0 10px 28px #0a222c26, 0 2px 6px #0c242d14;
+  color-scheme: dark;
+}
+}
+iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.filters { position: absolute; width: 0; height: 0; }
+main {
+  --bar: clamp(48px, 4.2vw, 56px);
+  --gutter: clamp(14px, 4vw, 56px);
+  position: absolute;
+  inset-inline: 0;
+  top: clamp(16px, min(27vh, 50vh - 210px), 320px);
+  margin-inline: auto;
+  width: min(100% - 2 * var(--gutter), clamp(728px, 51vw, 832px));
+  container-type: inline-size;
+  user-select: none;
+  pointer-events: none;
+}
+main > * { pointer-events: auto; }
+.search {
+  display: flex;
+  position: relative;
+  align-items: center;
+  width: 100%;
+  height: var(--bar);
+  gap: clamp(10px, 1.8cqw, 16px);
+  padding: 0 8px 0 clamp(17px, 3cqw, 23px);
+  border-radius: 100px;
+  box-shadow: 0 3px 16px #102e3a19, 0 1px 3px #0d25290d;
+  background: var(--paper);
+}
+.search svg { width: 21px; height: 21px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.search .lens { color: var(--accent); flex: none; }
+.search input {
+  height: 100%;
+  flex: 1;
+  min-width: 0;
+  font-size: clamp(16px, 2.1cqw, 18px);
+  letter-spacing: .02em;
+  outline: none;
+}
+.search input::placeholder, dialog input::placeholder { color: var(--hint); }
+.search button {
+  display: grid;
+  place-items: center;
+  width: calc(var(--bar) - 16px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: var(--accent);
+}
+.search:focus-within { box-shadow: 0 0 0 2px #ffffffbc, 0 0 0 3px #15313b55, var(--lift); }
+.search button:active svg { transform: translateX(2px); }
+
+/* Keep the filtered surface and the ink in separate layers so the letters
+   contrast with the actual background, even if the site ignores system mode. */
+@supports (backdrop-filter: url("#glass")) and (mix-blend-mode: difference) {
+  .search { background: transparent; }
+  .search::before, nav::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    backdrop-filter: blur(18px) saturate(.88) url("#glass");
+    box-shadow: inset 0 0 0 1px #ffffff59;
+  }
+  .search > *, .site-label { mix-blend-mode: difference; }
+  .search .lens, .search input, .search button { color: white; }
+  .search input::placeholder { color: #ffffffed; }
+  .search button:hover, .search:has(input:not(:placeholder-shown)) button { background: white; color: black; }
+  .search button:focus-visible { outline-color: white; }
+}
+
+nav {
+  /* Count the add button as another slot. Once a slot would be too narrow,
+     only the list scrolls. Leave the add button within the search width. */
+  --pad: clamp(6px, 1.5cqw, 12px);
+  --area: calc(100cqw - 2 * var(--pad));
+  --visible: var(--slots);
+  --step: clamp(54px, round(down, var(--area) / var(--visible), .125px), clamp(66px, 11cqw, 86px));
+  --size: clamp(40px, var(--step) * .72, 48px);
+  --label: clamp(12px, var(--step) * .22, 13px);
+  position: relative;
+  display: flex;
+  width: max-content;
+  max-width: 100%;
+  padding-inline: var(--pad);
+  border-radius: clamp(19px, 3.2cqw, 26px);
+  margin: clamp(8px, 1.6vh, 16px) auto 0;
+  align-items: flex-start;
+}
+@supports (width: calc(1px * (1px / 1px))) {
+  nav {
+    --visible: clamp(2, round(down, var(--area) / 54px, 1), var(--slots));
+    max-width: min(100%, var(--visible) * var(--step) + 2 * var(--pad));
+  }
+}
+.quick-row {
+  min-width: 0;
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #879997b3 transparent;
+}
+.quick-row li { position: relative; flex: none; }
+.shortcut {
+  position: relative;
+  width: var(--step);
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: clamp(5px, 1cqw, 8px);
+  padding: 13px 2px 8px;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 14px;
+  flex: none;
+  outline-offset: -2px;
+}
+.mark {
+  width: var(--size);
+  height: var(--size);
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  color: #1d3638;
+  background: #f9fcfbcc;
+  box-shadow: inset 0 0 0 1px #ffffff78, 0 1px 4px #0d252914;
+  border-radius: 30%;
+  font-size: calc(var(--size) * .45);
+  font-weight: 550;
+  pointer-events: none;
+}
+.mark > * { grid-area: 1 / 1; width: 56%; height: 56%; }
+.mark span { display: grid; place-items: center; line-height: 1; }
+.mark img { object-fit: contain; }
+.mark img:not(:only-child) { visibility: hidden; }
+.mark svg[stroke] path[fill] { stroke: none; }
+.site-label {
+  font-size: var(--label);
+  font-weight: 500;
+  line-height: 1.55;
+  color: white;
+  max-width: 100%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  pointer-events: none;
+}
+.add-site .mark { background: #f9fcfb9e; box-shadow: inset 0 0 0 1px #ffffff70; }
+.add-site svg { width: 51%; height: 51%; }
+.edit-site {
+  position: absolute; opacity: 0; top: 3px; right: 1px;
+  width: 22px; height: 22px; padding: 1px;
+  background: var(--solid); border-radius: 50%;
+  box-shadow: 0 1px 7px #142f3440;
+  pointer-events: none;
+}
+li:is(:hover, :focus-within) .edit-site { opacity: 1; pointer-events: auto; }
+.edit-site:hover { background: var(--accent); color: var(--on-accent); }
+:is(li:hover, li:focus-within, .shortcut:hover, .shortcut:focus-visible) .mark {
+  background: #f9fcfbf5; box-shadow: var(--lift);
+}
+:where(a, button):focus-visible { outline: 2px solid var(--accent); }
+[data-moving] { opacity: .45; }
+[data-drop]::before { content: ""; position: absolute; top: 19px; left: 0; height: var(--size); border-left: 2px solid var(--accent); }
+[data-drop=after]::before { left: auto; right: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .mark, .search, button { transition: background 180ms, border-color 180ms, box-shadow 180ms, color 180ms, transform 200ms ease-out, opacity 150ms; }
+  li:hover .mark, .add-site:hover .mark { transform: translateY(-3px); }
+  .shortcut:active .mark { transform: translateY(0) scale(.96); }
+}
+@media (hover: none) {
+  .edit-site { opacity: 1; pointer-events: auto; }
+}
+
+dialog {
+  border: 1px solid var(--line); border-radius: 22px; padding: 0;
+  background: var(--solid); color: var(--ink); width: min(386px, 92vw);
+  max-height: 94dvh; box-shadow: 0 20px 65px #122e3e42;
+}
+dialog::backdrop { background: #102d3954; backdrop-filter: blur(6px); }
+dialog form { padding: 26px; }
+dialog h2 { margin: 0 0 23px; font-size: 20px; font-weight: 600; }
+dialog label { font-size: 14px; display: block; margin-bottom: 17px; }
+dialog input { display: block; width: 100%; padding: 11px 13px; font-size: 15px; margin-top: 6px; border: 1px solid var(--line); border-radius: 10px; }
+dialog input:focus { outline: 1px solid var(--accent); }
+dialog footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+dialog button { border-radius: 24px; padding: 9px 18px; }
+dialog button:hover { background: var(--line); }
+dialog button[type=submit] { background: var(--accent); color: var(--on-accent); }
+dialog .remove, output { color: light-dark(#a23831, #ffb7a6); }
+dialog .remove { padding-inline: 8px; margin-right: auto; }
+output { font-size: 14px; }
+
+output:not(:empty) { display: block; padding: 8px 14px; background: var(--solid); border-radius: 12px; }
+@media (max-height: 520px) {
+  main { top: min(48px, 8vh); --bar: 46px; }
+  nav { margin-top: 2px; }
+}
